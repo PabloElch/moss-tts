@@ -1,24 +1,25 @@
+import re
 import time
 import requests
 import streamlit as st
 
 # ==============================================================================
-# PAGE CONFIG
+# LENCHXOS AI STUDIO — PAGE CONFIG
 # ==============================================================================
 st.set_page_config(
-    page_title="MOSS Studio — Podcast Dialogue Generator",
-    page_icon="🎙️",
+    page_title="Lenchxos AI Studio",
+    page_icon="⚡",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
 
 # ==============================================================================
-# CUSTOM SAAS CSS
+# SAAS STUDIO CSS
 # ==============================================================================
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -26,15 +27,15 @@ st.markdown(
 
     .stApp {
         background:
-            radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.16), transparent 35%),
-            radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.12), transparent 35%),
-            radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 40%),
-            #070A12;
+            radial-gradient(900px 420px at 12% -8%, rgba(99, 102, 241, 0.18), transparent 55%),
+            radial-gradient(800px 380px at 92% 2%, rgba(168, 85, 247, 0.12), transparent 55%),
+            #07080C;
         color: #F8FAFC;
     }
 
     header {
         background: transparent !important;
+        height: 2.75rem;
     }
 
     #MainMenu, footer {
@@ -42,260 +43,266 @@ st.markdown(
     }
 
     .block-container {
-        max-width: 960px;
-        padding-top: 2.2rem;
-        padding-bottom: 4rem;
-        animation: fadeInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        max-width: 980px;
+        padding-top: 1.2rem;
+        padding-bottom: 5rem;
     }
 
-    @keyframes fadeInUp {
-        from { opacity: 0; transform: translateY(14px); }
-        to { opacity: 1; transform: translateY(0); }
+    /* Top Studio Bar */
+    .studio-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        margin-bottom: 22px;
+        border-radius: 16px;
+        background: rgba(13, 15, 23, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.075);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
     }
 
-    /* Hero Header */
-    .hero-box {
-        background: linear-gradient(135deg, rgba(17, 24, 39, 0.85) 0%, rgba(15, 23, 42, 0.65) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 22px;
-        padding: 28px 32px;
-        margin-bottom: 24px;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-        position: relative;
-        overflow: hidden;
+    .brand-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
 
-    .hero-box::before {
-        content: "";
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, #6366F1, #A855F7, #EC4899);
+    .brand-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 55%, #EC4899 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1rem;
+        color: #fff;
+        box-shadow: 0 8px 22px rgba(99, 102, 241, 0.45);
     }
 
-    .status-pill {
+    .brand-name {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #FFFFFF;
+        line-height: 1.1;
+    }
+
+    .brand-sub {
+        font-size: 0.72rem;
+        color: #8B93A7;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .engine-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-size: 0.76rem;
+        font-size: 0.72rem;
         font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: #C7D2FE;
-        background: rgba(99, 102, 241, 0.14);
-        border: 1px solid rgba(99, 102, 241, 0.35);
-        padding: 6px 12px;
+        font-family: 'JetBrains Mono', monospace;
+        color: #A5B4FC;
+        background: rgba(99, 102, 241, 0.12);
+        border: 1px solid rgba(99, 102, 241, 0.28);
+        padding: 6px 11px;
         border-radius: 999px;
-        margin-bottom: 14px;
     }
 
-    .pulse-dot {
-        width: 8px;
-        height: 8px;
+    .live-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: #34D399;
-        box-shadow: 0 0 10px #34D399;
-        animation: pulse 1.8s infinite;
+        box-shadow: 0 0 8px #34D399;
+        animation: pulseDot 1.8s infinite;
     }
 
-    @keyframes pulse {
+    @keyframes pulseDot {
         0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.45; transform: scale(0.85); }
+        50% { opacity: 0.4; transform: scale(0.8); }
     }
 
-    .hero-title {
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-        margin: 0 0 8px 0;
-        color: #FFFFFF;
-    }
-
-    .grad-text {
-        background: linear-gradient(135deg, #818CF8 0%, #C084FC 50%, #F472B6 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .hero-sub {
-        color: #94A3B8;
-        font-size: 0.96rem;
-        margin: 0;
-        line-height: 1.5;
-    }
-
-    /* Glass Containers */
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        background: rgba(15, 23, 42, 0.62) !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
-        border-radius: 18px !important;
-        padding: 20px 22px !important;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28) !important;
-        backdrop-filter: blur(14px);
-        transition: border-color 0.25s ease, transform 0.25s ease;
-    }
-
-    div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-        border-color: rgba(129, 140, 248, 0.28) !important;
-    }
-
-    /* Section Titles */
-    .sec-label {
-        font-size: 0.74rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.09em;
-        color: #818CF8;
-        margin-bottom: 4px;
-    }
-
-    .sec-title {
-        font-size: 1.18rem;
-        font-weight: 700;
-        color: #F8FAFC;
-        margin: 0 0 14px 0;
-    }
-
-    /* Host Badges */
-    .host-tag {
-        display: inline-flex;
+    /* Clean Micro Headers (No heavy boxes) */
+    .field-head {
+        display: flex;
         align-items: center;
-        gap: 8px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        padding: 5px 11px;
-        border-radius: 999px;
-        margin-bottom: 8px;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        margin-top: 4px;
     }
 
-    .host-male {
-        background: rgba(56, 189, 248, 0.12);
+    .field-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: #94A3B8;
+    }
+
+    .badge-en {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(56, 189, 248, 0.14);
         color: #7DD3FC;
-        border: 1px solid rgba(56, 189, 248, 0.3);
+        border: 1px solid rgba(56, 189, 248, 0.32);
     }
 
-    .host-female {
-        background: rgba(244, 114, 182, 0.12);
+    .badge-zh {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(244, 114, 182, 0.14);
         color: #F9A8D4;
-        border: 1px solid rgba(244, 114, 182, 0.3);
+        border: 1px solid rgba(244, 114, 182, 0.32);
     }
 
-    /* Inputs & Selectboxes */
+    /* Streamlit Selectbox & Inputs */
     div[data-baseweb="select"] > div {
-        background-color: #0B1120 !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        background-color: #0D1018 !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 12px !important;
-        min-height: 46px !important;
-        color: #F8FAFC !important;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        min-height: 44px !important;
+        color: #F1F5F9 !important;
+        font-size: 0.88rem !important;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    div[data-baseweb="select"] > div:hover {
-        border-color: rgba(129, 140, 248, 0.55) !important;
+    div[data-baseweb="select"] > div:hover,
+    div[data-baseweb="select"] > div:focus-within {
+        border-color: rgba(129, 140, 248, 0.65) !important;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+    }
+
+    div[data-baseweb="popover"] ul {
+        background-color: #0D1018 !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
     }
 
     .stTextArea textarea {
-        background-color: #0B1120 !important;
-        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        background-color: #0B0E16 !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 14px !important;
         color: #F1F5F9 !important;
-        font-size: 0.96rem !important;
-        line-height: 1.65 !important;
-        padding: 14px !important;
+        font-size: 0.95rem !important;
+        line-height: 1.7 !important;
+        padding: 16px !important;
+        font-family: 'Inter', sans-serif !important;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .stTextArea textarea:focus {
         border-color: #818CF8 !important;
-        box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18) !important;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16) !important;
     }
 
-    /* Primary Generate Button */
+    /* Emotion Chips */
+    button[kind="secondary"] {
+        background: rgba(22, 26, 38, 0.85) !important;
+        color: #CBD5E1 !important;
+        border: 1px solid rgba(255, 255, 255, 0.085) !important;
+        border-radius: 9px !important;
+        font-size: 0.78rem !important;
+        font-weight: 600 !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        padding: 5px 8px !important;
+        transition: all 0.15s ease !important;
+    }
+
+    button[kind="secondary"]:hover {
+        background: rgba(99, 102, 241, 0.18) !important;
+        border-color: rgba(129, 140, 248, 0.55) !important;
+        color: #FFFFFF !important;
+        transform: translateY(-1px);
+    }
+
+    /* Primary Render Button */
     button[kind="primary"] {
-        background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #EC4899 100%) !important;
+        background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 52%, #EC4899 100%) !important;
         color: #FFFFFF !important;
         border: none !important;
         border-radius: 12px !important;
-        padding: 12px 24px !important;
+        padding: 13px 22px !important;
         font-weight: 700 !important;
-        font-size: 0.98rem !important;
-        letter-spacing: 0.01em;
-        box-shadow: 0 10px 25px rgba(99, 102, 241, 0.35) !important;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+        font-size: 0.95rem !important;
+        letter-spacing: -0.01em;
+        box-shadow: 0 12px 28px rgba(99, 102, 241, 0.34) !important;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease !important;
         width: 100%;
     }
 
     button[kind="primary"]:hover {
         transform: translateY(-1px);
-        box-shadow: 0 14px 30px rgba(139, 92, 246, 0.48) !important;
+        box-shadow: 0 16px 34px rgba(139, 92, 246, 0.45) !important;
         filter: brightness(1.06);
     }
 
-    /* Secondary / Quick Tag Buttons */
-    button[kind="secondary"] {
-        background: rgba(30, 41, 59, 0.85) !important;
-        color: #CBD5E1 !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
-        border-radius: 10px !important;
-        font-size: 0.82rem !important;
-        font-weight: 600 !important;
-        padding: 6px 12px !important;
-        transition: all 0.18s ease !important;
+    /* Minimal Telemetry Line */
+    .telemetry {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 10px 2px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.76rem;
+        color: #7B849A;
     }
 
-    button[kind="secondary"]:hover {
-        border-color: #818CF8 !important;
-        color: #FFFFFF !important;
-        background: rgba(99, 102, 241, 0.2) !important;
+    .telemetry strong {
+        color: #E2E8F0;
+        font-weight: 600;
     }
 
-    /* Download Button */
-    .stDownloadButton button {
-        background: rgba(16, 185, 129, 0.15) !important;
-        color: #6EE7B7 !important;
-        border: 1px solid rgba(16, 185, 129, 0.4) !important;
-        border-radius: 12px !important;
-        font-weight: 600 !important;
-        padding: 10px 18px !important;
-        width: 100%;
-        transition: all 0.2s ease !important;
-    }
-
-    .stDownloadButton button:hover {
-        background: rgba(16, 185, 129, 0.25) !important;
-        border-color: #34D399 !important;
-        transform: translateY(-1px);
+    /* Output Dock */
+    .output-shell {
+        margin-top: 22px;
+        padding: 20px 22px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(13, 15, 23, 0.85) 100%);
+        border: 1px solid rgba(52, 211, 153, 0.24);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
     }
 
     audio {
         width: 100%;
-        border-radius: 12px;
-        margin-top: 6px;
-        margin-bottom: 8px;
+        margin-top: 8px;
+        margin-bottom: 10px;
+        border-radius: 10px;
     }
 
-    .stat-bar {
-        display: flex;
-        gap: 16px;
-        flex-wrap: wrap;
-        font-size: 0.84rem;
-        color: #94A3B8;
-        margin: 10px 0 14px 0;
-        padding: 10px 14px;
-        background: rgba(15, 23, 42, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 12px;
+    .stDownloadButton button {
+        background: rgba(52, 211, 153, 0.14) !important;
+        color: #6EE7B7 !important;
+        border: 1px solid rgba(52, 211, 153, 0.38) !important;
+        border-radius: 11px !important;
+        font-weight: 600 !important;
+        padding: 10px 18px !important;
+        width: 100%;
+        transition: all 0.18s ease !important;
     }
 
-    .stat-bar strong {
-        color: #E2E8F0;
+    .stDownloadButton button:hover {
+        background: rgba(52, 211, 153, 0.24) !important;
+        border-color: #34D399 !important;
+        transform: translateY(-1px);
     }
 
-    .raw-caption {
-        font-size: 0.75rem;
+    .voice-meta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.71rem;
         color: #64748B;
-        margin-top: -6px;
-        margin-bottom: 8px;
-        font-family: monospace;
+        margin-top: 6px;
+        line-height: 1.4;
     }
     </style>
     """,
@@ -303,14 +310,20 @@ st.markdown(
 )
 
 # ==============================================================================
-# API SETUP & HEADERS
+# API & FALLBACKS
 # ==============================================================================
 BASE_URL = "https://api.mosi.cn"
+
+# Default working IDs from your account in case /voices temporarily 502s
+FALLBACK_VOICE_IDS = [
+    "caaa4b83-ab96-4bae-ba22-8ab7478ee19d",  # E1
+    "18921c0f-537b-5a63-b6c3-3958cf83bd8c",  # 11
+]
 
 try:
     API_KEY = st.secrets["MOSS_API_KEY"]
 except Exception:
-    st.error("Missing `MOSS_API_KEY` in Streamlit Secrets. Add it in App Settings → Secrets.")
+    st.error("Missing `MOSS_API_KEY` in Streamlit Secrets.")
     st.stop()
 
 AUTH_HEADERS = {
@@ -320,90 +333,130 @@ AUTH_HEADERS = {
 }
 
 # ==============================================================================
-# FRIENDLY PERSONA NAMES (maps cryptic UUIDs / E1 / 11 to human names)
+# VOICE PERSONA & LANGUAGE CLASSIFIER
 # ==============================================================================
-MALE_NAMES = [
-    "Alex", "Leo", "Daniel", "Marcus", "Ethan", "Noah", "Lucas", "Julian",
-    "Adrian", "Victor", "Sam", "Oliver", "Ryan", "Nathan", "Caleb", "Liam",
-    "Owen", "Miles", "Hugo", "Felix",
-]
-MALE_STYLES = [
-    "Warm Male Host", "Deep Male Host", "Energetic Male Host", "Calm Male Host",
-    "Conversational Male", "Studio Male Narrator",
-]
-FEMALE_NAMES = [
-    "Emma", "Sophia", "Mia", "Olivia", "Ava", "Chloe", "Maya", "Hannah",
-    "Leah", "Nora", "Lily", "Zoe", "Clara", "Elena", "Grace", "Aria",
-    "Stella", "Violet", "Luna", "Ivy",
-]
-FEMALE_STYLES = [
-    "Warm Female Host", "Bright Female Host", "Calm Female Host", "Studio Female Host",
-    "Conversational Female", "Expressive Female Narrator",
-]
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+EN_MALE_NAMES = ["Alex", "Leo", "Daniel", "Marcus", "Ethan", "Noah", "Lucas", "Julian"]
+EN_MALE_STYLES = ["Warm Male Host", "Deep Male Host", "Energetic Male Host", "Studio Male Narrator"]
+
+EN_FEMALE_NAMES = ["Emma", "Sophia", "Mia", "Olivia", "Ava", "Chloe", "Maya", "Hannah"]
+EN_FEMALE_STYLES = ["Warm Female Host", "Bright Female Host", "Calm Female Host", "Studio Female Host"]
+
+ZH_MALE_NAMES = ["Wei", "Chen", "Jun", "Hao", "Lin", "Ming", "Tao", "Zhe"]
+ZH_MALE_STYLES = ["Mandarin Male Host", "Warm Male (ZH)", "Studio Male (ZH)", "Broadcast Male (ZH)"]
+
+ZH_FEMALE_NAMES = ["Mei", "Lina", "Xinyi", "Jing", "Yan", "Qing", "Rou", "Yue"]
+ZH_FEMALE_STYLES = ["Mandarin Female Host", "Warm Female (ZH)", "Studio Female (ZH)", "Broadcast Female (ZH)"]
 
 
-def detect_gender(v: dict) -> str:
-    """Infer gender if API provides it; otherwise alternate by index later."""
+def detect_language(v: dict) -> str:
+    """
+    Classify voice as 'EN' (English) or 'ZH' (Chinese).
+    Handles E1/E2 English presets, CJK names, language metadata, and numeric Chinese presets like 11.
+    """
+    name = str(v.get("name") or v.get("display_name") or "").strip()
+    meta = " ".join(
+        str(v.get(k, "")).lower()
+        for k in ("language", "lang", "locale", "description", "category", "tags")
+    )
+
+    # Explicit CJK characters in voice name/description -> Chinese
+    if CJK_RE.search(name) or CJK_RE.search(meta):
+        return "ZH"
+
+    # English preset codes like E1, E2, M1_EN or language fields
+    if re.match(r"^[eE]\d+$", name) or re.search(r"\b(en|eng|english|us|uk)\b", meta):
+        return "EN"
+
+    # Chinese metadata markers
+    if re.search(r"\b(zh|zho|chn|chinese|cmn|mandarin)\b", meta):
+        return "ZH"
+
+    # Pure numeric preset codes like "11", "1", "2" in MOSS are typically Chinese/multilingual presets
+    if re.match(r"^\d+$", name):
+        return "ZH"
+
+    # Fallback: E-prefixed names are English
+    if name.upper().startswith("E"):
+        return "EN"
+
+    return "ZH"
+
+
+def detect_gender(v: dict, fallback_index: int) -> str:
     raw = " ".join(
         str(v.get(k, "")).lower()
-        for k in ("gender", "sex", "name", "display_name", "category")
+        for k in ("gender", "sex", "name", "display_name", "description", "tags")
     )
-    if any(token in raw for token in ("female", "woman", "girl", "f1", " f")):
+    if any(tok in raw for tok in ("female", "woman", "girl", "女", "f1", "f0")):
         return "female"
-    if any(token in raw for token in ("male", "man", "boy", "m1", " m")):
+    if any(tok in raw for tok in ("male", "man", "boy", "男", "m1", "m0")):
         return "male"
-    return ""
+    return "male" if fallback_index % 2 == 0 else "female"
 
 
-def build_friendly_voice_map(voices: list[dict]) -> list[dict]:
-    """
-    Preserve API order (so index 0 and 1 remain known-working TTSD voices),
-    but assign memorable human names and gender badges.
-    """
-    mapped = []
-    male_idx = 0
-    female_idx = 0
+def build_cast_list(raw_voices: list[dict]) -> list[dict]:
+    counters = {
+        ("EN", "male"): 0,
+        ("EN", "female"): 0,
+        ("ZH", "male"): 0,
+        ("ZH", "female"): 0,
+    }
+    cast = []
 
-    for i, v in enumerate(voices):
+    for i, v in enumerate(raw_voices):
         vid = v.get("id")
         if not vid:
             continue
 
         raw_name = str(v.get("name") or v.get("display_name") or "").strip()
-        detected = detect_gender(v)
+        lang = detect_language(v)
+        gender = detect_gender(v, i)
+        idx = counters[(lang, gender)]
+        counters[(lang, gender)] += 1
 
-        # Default alternation: index 0 -> Male (Host A), index 1 -> Female (Host B)
-        gender = detected or ("male" if i % 2 == 0 else "female")
-
-        if gender == "male":
-            base = MALE_NAMES[male_idx % len(MALE_NAMES)]
-            style = MALE_STYLES[male_idx % len(MALE_STYLES)]
-            suffix = f" {male_idx // len(MALE_NAMES) + 1}" if male_idx >= len(MALE_NAMES) else ""
-            persona = f"{base}{suffix}"
-            male_idx += 1
-            label = f"🎙️ {persona} — {style}"
+        if lang == "EN" and gender == "male":
+            persona = EN_MALE_NAMES[idx % len(EN_MALE_NAMES)]
+            style = EN_MALE_STYLES[idx % len(EN_MALE_STYLES)]
+            code = f"EN · M"
+        elif lang == "EN" and gender == "female":
+            persona = EN_FEMALE_NAMES[idx % len(EN_FEMALE_NAMES)]
+            style = EN_FEMALE_STYLES[idx % len(EN_FEMALE_STYLES)]
+            code = f"EN · F"
+        elif lang == "ZH" and gender == "male":
+            persona = ZH_MALE_NAMES[idx % len(ZH_MALE_NAMES)]
+            style = ZH_MALE_STYLES[idx % len(ZH_MALE_STYLES)]
+            code = f"ZH · M"
         else:
-            base = FEMALE_NAMES[female_idx % len(FEMALE_NAMES)]
-            style = FEMALE_STYLES[female_idx % len(FEMALE_STYLES)]
-            suffix = f" {female_idx // len(FEMALE_NAMES) + 1}" if female_idx >= len(FEMALE_NAMES) else ""
-            persona = f"{base}{suffix}"
-            female_idx += 1
-            label = f"🎙️ {persona} — {style}"
+            persona = ZH_FEMALE_NAMES[idx % len(ZH_FEMALE_NAMES)]
+            style = ZH_FEMALE_STYLES[idx % len(ZH_FEMALE_STYLES)]
+            code = f"ZH · F"
 
-        mapped.append(
+        tag = "[EN]" if lang == "EN" else "[ZH]"
+        display = f"{tag} {persona} — {style}" + (f" ({raw_name})" if raw_name and raw_name != vid[:8] else "")
+
+        cast.append(
             {
-                "label": label,
+                "label": display,
                 "persona": persona,
+                "style": style,
+                "lang": lang,
                 "gender": gender,
+                "code": code,
+                "raw_name": raw_name or vid[:6],
                 "voice_id": vid,
-                "raw_name": raw_name,
             }
         )
-    return mapped
+
+    # Ensure clean ordering: English Male, English Female, Chinese Male, Chinese Female
+    order = {("EN", "male"): 0, ("EN", "female"): 1, ("ZH", "male"): 2, ("ZH", "female"): 3}
+    cast.sort(key=lambda x: (order[(x["lang"], x["gender"])], x["persona"]))
+    return cast
 
 
 # ==============================================================================
-# FETCH VOICES (single page + retry; avoids deep cursor 502)
+# FETCH VOICES (Single-page + Retry + Fallback)
 # ==============================================================================
 @st.cache_data(ttl=3600, show_spinner=False)
 def _fetch_voices_raw(api_key: str, limit: int = 100) -> list[dict]:
@@ -414,110 +467,112 @@ def _fetch_voices_raw(api_key: str, limit: int = 100) -> list[dict]:
             "Platform": "moss-platform",
         },
         params={"limit": limit},
-        timeout=30,
+        timeout=25,
     )
     resp.raise_for_status()
     return resp.json().get("data", [])
 
 
-def fetch_voices(api_key: str, max_retries: int = 3) -> list[dict]:
+def fetch_voices_safe(api_key: str) -> tuple[list[dict], str | None]:
     last_err = None
-    for attempt in range(max_retries):
+    for attempt in range(3):
         try:
-            return _fetch_voices_raw(api_key)
+            return _fetch_voices_raw(api_key), None
         except requests.RequestException as e:
-            last_err = e
-            if attempt < max_retries - 1:
-                time.sleep(2 ** attempt)
-    raise last_err
+            last_err = str(e)
+            if attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
+
+    # Fallback so studio still works if /voices returns 502
+    fallback_raw = [
+        {"id": FALLBACK_VOICE_IDS[0], "name": "E1", "gender": "female", "language": "en"},
+        {"id": FALLBACK_VOICE_IDS[1], "name": "11", "gender": "male", "language": "zh"},
+    ]
+    return fallback_raw, last_err
 
 
 # ==============================================================================
-# HERO HEADER
+# TOP STUDIO BAR
 # ==============================================================================
 st.markdown(
     """
-    <div class="hero-box">
-        <div class="status-pill"><span class="pulse-dot"></span> MOSS-TTSD v1.0 · Neural Dialogue Studio</div>
-        <h1 class="hero-title">Podcast <span class="grad-text">Dialogue Engine</span></h1>
-        <p class="hero-sub">Generate natural multi-speaker podcast audio with distinct host personas, emotion tags, and long-form turn-taking.</p>
+    <div class="studio-nav">
+        <div class="brand-wrap">
+            <div class="brand-mark">L</div>
+            <div>
+                <div class="brand-name">Lenchxos AI Studio</div>
+                <div class="brand-sub">multi-speaker neural podcast workspace</div>
+            </div>
+        </div>
+        <div class="engine-pill"><span class="live-dot"></span> MOSS-TTSD 1.0</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# ==============================================================================
-# LOAD VOICES
-# ==============================================================================
-voices_raw = []
-voice_error = None
+raw_voices, fetch_err = fetch_voices_safe(API_KEY)
+cast = build_cast_list(raw_voices)
 
-with st.spinner("Connecting to MOSS voice library..."):
-    try:
-        voices_raw = fetch_voices(API_KEY)
-    except requests.RequestException as e:
-        voice_error = str(e)
-
-friendly_voices = build_friendly_voice_map(voices_raw)
+if fetch_err:
+    st.caption(f"Voice catalog fallback active ({fetch_err.split(':')[0]}). Showing cached studio presets.")
 
 # ==============================================================================
-# STEP 1: CAST & VOICES
+# VOICE CAST STRIP (Side-by-side, no heavy boxes)
 # ==============================================================================
-with st.container(border=True):
-    st.markdown('<div class="sec-label">Step 01</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sec-title">Cast & Host Personas</div>', unsafe_allow_html=True)
+col_a, col_b = st.columns(2, gap="medium")
 
-    if voice_error:
-        st.warning(f"Could not fetch voices automatically: {voice_error}")
-        if st.button("Retry Voice Fetch"):
-            _fetch_voices_raw.clear()
-            st.rerun()
-
-    manual_mode = st.checkbox(
-        "Advanced: Enter raw Voice IDs manually",
-        value=(len(friendly_voices) == 0),
-    )
-
-    col_a, col_b = st.columns(2)
-
-    with col_a:
-        st.markdown('<span class="host-tag host-male">● Host A · Male Voice</span>', unsafe_allow_html=True)
-        if manual_mode:
-            voice_a_id = st.text_input("Speaker A Voice ID", key="manual_a", placeholder="Paste voice UUID...")
-            persona_a = "Custom A"
-        else:
-            labels = [v["label"] for v in friendly_voices]
-            default_a = 0
-            selected_a_label = st.selectbox("Voice for Speaker A", labels, index=default_a, key="voice_select_a")
-            selected_a = next(v for v in friendly_voices if v["label"] == selected_a_label)
-            voice_a_id = selected_a["voice_id"]
-            persona_a = selected_a["persona"]
-            raw_a = selected_a["raw_name"]
-            st.markdown(
-                f'<div class="raw-caption">Persona: {persona_a} · Code: {raw_a or "default"} · ID: {voice_a_id[:8]}…</div>',
-                unsafe_allow_html=True,
+def render_voice_picker(col, title: str, key_prefix: str, default_lang: str, default_gender: str):
+    with col:
+        head_col1, head_col2 = st.columns([1.5, 1])
+        with head_col1:
+            st.markdown(f'<div class="field-label">{title}</div>', unsafe_allow_html=True)
+        with head_col2:
+            lang_filter = st.selectbox(
+                f"{key_prefix} language",
+                ["EN (English)", "ZH (Chinese)", "All Languages"],
+                index=0 if default_lang == "EN" else 1,
+                key=f"{key_prefix}_lang_filter",
+                label_visibility="collapsed",
             )
 
-    with col_b:
-        st.markdown('<span class="host-tag host-female">● Host B · Female Voice</span>', unsafe_allow_html=True)
-        if manual_mode:
-            voice_b_id = st.text_input("Speaker B Voice ID", key="manual_b", placeholder="Paste voice UUID...")
-            persona_b = "Custom B"
-        else:
-            labels = [v["label"] for v in friendly_voices]
-            default_b = 1 if len(labels) > 1 else 0
-            selected_b_label = st.selectbox("Voice for Speaker B", labels, index=default_b, key="voice_select_b")
-            selected_b = next(v for v in friendly_voices if v["label"] == selected_b_label)
-            voice_b_id = selected_b["voice_id"]
-            persona_b = selected_b["persona"]
-            raw_b = selected_b["raw_name"]
-            st.markdown(
-                f'<div class="raw-caption">Persona: {persona_b} · Code: {raw_b or "default"} · ID: {voice_b_id[:8]}…</div>',
-                unsafe_allow_html=True,
-            )
+        lang_code = "EN" if lang_filter.startswith("EN") else ("ZH" if lang_filter.startswith("ZH") else "ALL")
+
+        pool = [v for v in cast if lang_code == "ALL" or v["lang"] == lang_code]
+        if not pool:
+            pool = cast
+
+        # Prefer matching gender & language in default selection
+        preferred = [v for v in pool if v["lang"] == default_lang and v["gender"] == default_gender]
+        if not preferred:
+            preferred = [v for v in pool if v["gender"] == default_gender] or pool
+
+        labels = [v["label"] for v in pool]
+        default_idx = pool.index(preferred[0]) if preferred and preferred[0] in pool else 0
+
+        selected_label = st.selectbox(
+            title,
+            labels,
+            index=default_idx,
+            key=f"{key_prefix}_select",
+            label_visibility="collapsed",
+        )
+        chosen = next(v for v in pool if v["label"] == selected_label)
+
+        badge_cls = "badge-en" if chosen["lang"] == "EN" else "badge-zh"
+        badge_txt = "ENGLISH · EN" if chosen["lang"] == "EN" else "CHINESE · ZH"
+        st.markdown(
+            f'<div class="voice-meta"><span class="{badge_cls}">{badge_txt}</span> '
+            f'&nbsp;{chosen["code"]} · raw: {chosen["raw_name"]} · id: {chosen["voice_id"][:8]}…</div>',
+            unsafe_allow_html=True,
+        )
+        return chosen
+
+
+speaker_a = render_voice_picker(col_a, "HOST A · PRIMARY VOICE", "host_a", "EN", "male")
+speaker_b = render_voice_picker(col_b, "HOST B · CO-HOST VOICE", "host_b", "EN", "female")
 
 # ==============================================================================
-# STEP 2: SCRIPT EDITOR
+# SCRIPT CANVAS + EMOTION TOOLBAR
 # ==============================================================================
 if "script_text" not in st.session_state:
     st.session_state["script_text"] = (
@@ -532,27 +587,24 @@ def insert_tag(tag: str):
     st.session_state["script_text"] = st.session_state["script_text"].rstrip() + f" {tag} "
 
 
-with st.container(border=True):
-    st.markdown('<div class="sec-label">Step 02</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sec-title">Podcast Script</div>', unsafe_allow_html=True)
-    st.caption("Start each line with `A:` or `B:`. Insert emotion/vocal cues anywhere in the line.")
+st.markdown('<div class="field-label" style="margin-top:18px;">DIALOGUE SCRIPT · USE A: / B: PREFIXES</div>', unsafe_allow_html=True)
 
-    tag_cols = st.columns(5)
-    quick_tags = ["[laugh]", "[sigh]", "[cheerful]", "[whisper]", "[gasp]"]
-    for col, tag in zip(tag_cols, quick_tags):
-        with col:
-            st.button(tag, key=f"tag_{tag}", on_click=insert_tag, args=(tag,), use_container_width=True)
+tag_cols = st.columns(6, gap="small")
+QUICK_TAGS = ["[laugh]", "[sigh]", "[cheerful]", "[whisper]", "[gasp]", "[cough]"]
+for idx, tag in enumerate(QUICK_TAGS):
+    with tag_cols[idx]:
+        st.button(tag, key=f"chip_{idx}", on_click=insert_tag, args=(tag,), use_container_width=True)
 
-    script_text = st.text_area(
-        "Dialogue Script",
-        key="script_text",
-        height=230,
-        label_visibility="collapsed",
-    )
+script_text = st.text_area(
+    "Dialogue Script",
+    key="script_text",
+    height=230,
+    label_visibility="collapsed",
+)
 
 
 # ==============================================================================
-# PARSER & ESTIMATOR
+# PARSER & TELEMETRY
 # ==============================================================================
 def parse_script(raw: str) -> list[dict]:
     segments = []
@@ -579,59 +631,56 @@ def parse_script(raw: str) -> list[dict]:
     return segments
 
 
-parsed_segments = parse_script(script_text)
-total_chars = sum(len(s["text"]) for s in parsed_segments)
-est_seconds = int(total_chars / 13.5) if total_chars else 0
-est_min, est_sec = divmod(est_seconds, 60)
+segments = parse_script(script_text)
+total_chars = sum(len(s["text"]) for s in segments)
+est_sec = int(total_chars / 13.5) if total_chars else 0
+est_min, est_rem = divmod(est_sec, 60)
 
 st.markdown(
     f"""
-    <div class="stat-bar">
-        <span>Dialogue Turns: <strong>{len(parsed_segments)}</strong></span>
-        <span>Characters: <strong>{total_chars:,}</strong></span>
-        <span>Estimated Runtime: <strong>~{est_min}m {est_sec:02d}s</strong></span>
-        <span>Cast: <strong>{persona_a} &amp; {persona_b}</strong></span>
+    <div class="telemetry">
+        <span>TURNS <strong>{len(segments)}</strong></span>
+        <span>CHARS <strong>{total_chars:,}</strong></span>
+        <span>EST. RUNTIME <strong>~{est_min}m {est_rem:02d}s</strong></span>
+        <span>CAST <strong>{speaker_a['persona']} ({speaker_a['lang']}) × {speaker_b['persona']} ({speaker_b['lang']})</strong></span>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 if total_chars > 45000:
-    st.warning(
-        "Script exceeds ~45,000 characters (~40 minutes). Split into two episodes/parts to avoid single-call limits."
+    st.warning("Script exceeds ~45,000 characters (~40 min). Split into two parts for single-call stability.")
+
+# ==============================================================================
+# RENDER BAR
+# ==============================================================================
+render_col1, render_col2 = st.columns([3, 1], gap="medium")
+with render_col1:
+    generate_clicked = st.button("Generate Podcast Master", type="primary")
+with render_col2:
+    model_choice = st.selectbox(
+        "Model",
+        ["moss-ttsd-1.0"],
+        index=0,
+        label_visibility="collapsed",
     )
 
-# ==============================================================================
-# STEP 3: GENERATE
-# ==============================================================================
-with st.container(border=True):
-    st.markdown('<div class="sec-label">Step 03</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sec-title">Render Studio Audio</div>', unsafe_allow_html=True)
-
-    model_choice = st.selectbox("MOSS Model", ["moss-ttsd-1.0"], index=0)
-
-    generate_clicked = st.button("✨ Generate Podcast Audio", type="primary")
-
-    if generate_clicked:
-        if not voice_a_id or not voice_b_id:
-            st.error("Both Speaker A and Speaker B need a valid Voice ID.")
-            st.stop()
-        if not parsed_segments:
-            st.error("No dialogue segments found. Use `A:` and `B:` prefixes.")
-            st.stop()
-
+if generate_clicked:
+    if not segments:
+        st.error("No dialogue lines found. Prefix lines with `A:` or `B:`.")
+    else:
         payload = {
             "model": model_choice,
             "speakers": [
-                {"id": "speaker_a", "voice_id": voice_a_id},
-                {"id": "speaker_b", "voice_id": voice_b_id},
+                {"id": "speaker_a", "voice_id": speaker_a["voice_id"]},
+                {"id": "speaker_b", "voice_id": speaker_b["voice_id"]},
             ],
-            "segments": parsed_segments,
+            "segments": segments,
             "response_format": "wav",
             "delivery_method": "audio",
         }
 
-        with st.spinner(f"Rendering dialogue with {persona_a} & {persona_b}... long scripts may take a few minutes."):
+        with st.spinner(f"Synthesizing {speaker_a['persona']} & {speaker_b['persona']}..."):
             try:
                 resp = requests.post(
                     f"{BASE_URL}/v1/audio/speech/speakers",
@@ -640,37 +689,40 @@ with st.container(border=True):
                     timeout=900,
                 )
                 if resp.status_code != 200:
-                    st.error(
-                        f"API error {resp.status_code}:\n\n{resp.text}\n\n"
-                        "If a voice is incompatible with TTSD, try another persona."
-                    )
+                    st.error(f"API {resp.status_code}: {resp.text}")
                 else:
-                    st.session_state["rendered_audio"] = resp.content
-                    st.session_state["rendered_meta"] = {
-                        "persona_a": persona_a,
-                        "persona_b": persona_b,
-                        "turns": len(parsed_segments),
+                    st.session_state["audio_bytes"] = resp.content
+                    st.session_state["audio_meta"] = {
+                        "cast": f"{speaker_a['persona']} ({speaker_a['lang']}) × {speaker_b['persona']} ({speaker_b['lang']})",
+                        "turns": len(segments),
                         "chars": total_chars,
                     }
             except requests.RequestException as e:
                 st.error(f"Request failed: {e}")
 
 # ==============================================================================
-# OUTPUT PLAYER (Persists across reruns)
+# OUTPUT DOCK
 # ==============================================================================
-if "rendered_audio" in st.session_state:
-    meta = st.session_state.get("rendered_meta", {})
-    with st.container(border=True):
-        st.markdown('<div class="sec-label">Output</div>', unsafe_allow_html=True)
-        st.markdown('<div class="sec-title">🎧 Mastered Podcast Preview</div>', unsafe_allow_html=True)
-        st.success(
-            f"Audio generated successfully · Hosts: {meta.get('persona_a', 'A')} & {meta.get('persona_b', 'B')} · "
-            f"{meta.get('turns', 0)} turns ({meta.get('chars', 0):,} chars)"
-        )
-        st.audio(st.session_state["rendered_audio"], format="audio/wav")
-        st.download_button(
-            "⬇️ Download Podcast WAV",
-            data=st.session_state["rendered_audio"],
-            file_name="podcast_dialogue.wav",
-            mime="audio/wav",
-        )
+if "audio_bytes" in st.session_state:
+    meta = st.session_state.get("audio_meta", {})
+    st.markdown(
+        f"""
+        <div class="output-shell">
+            <div class="field-head" style="margin-bottom:2px;">
+                <span class="field-label">MASTER OUTPUT</span>
+                <span class="badge-en">WAV · READY</span>
+            </div>
+            <div class="voice-meta" style="margin-bottom:10px;">
+                {meta.get('cast', '')} · {meta.get('turns', 0)} turns · {meta.get('chars', 0):,} chars
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.audio(st.session_state["audio_bytes"], format="audio/wav")
+    st.download_button(
+        "Download Podcast WAV",
+        data=st.session_state["audio_bytes"],
+        file_name="lenchxos_podcast.wav",
+        mime="audio/wav",
+    )
