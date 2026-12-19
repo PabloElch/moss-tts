@@ -1,1 +1,1 @@
-# moss-tts
+Lenchxos AI Studio is a Streamlit web app for generating long-form, male/female podcast dialogue using the official MOSS-TTSD API. It provides a clean studio UI with curated English and Chinese voice personas, inline emotion cues ([laugh], [sigh], [cheerful], etc.), and live runtime telemetry—with zero local model downloads or heavy GPU requirements.
